@@ -11,6 +11,7 @@ import inside from "turf-inside";
 import overlaps from "turf-overlaps";
 
 import actions from "actions/actions";
+import filterStart from "utils/filter-start";
 import config from "config";
 import utils from "utils/utils";
 import mapStore from "stores/map_store";
@@ -78,15 +79,7 @@ export default createReactClass({
 
   getMosaicLayerUrl: function(dateFilter, resolutionFilter) {
     const url = config.map.oamMosaicLayer.url;
-    const start = dateFilter === "all" ? null : new Date();
-
-    if (dateFilter === "week") {
-      start.setDate(start.getDate() - 7);
-    } else if (dateFilter === "month") {
-      start.setMonth(start.getMonth() - 1);
-    } else if (dateFilter === "year") {
-      start.setFullYear(start.getFullYear() - 1);
-    }
+    const start = filterStart(dateFilter);
 
     const resolution = resolutionFilter === "all" ? null : resolutionFilter;
 
@@ -402,6 +395,8 @@ export default createReactClass({
       .split(",")
       .map(Number);
     var gridData = this.computeGrid(this.map.getZoom(), bounds);
+    const filter = this.props.filterParams;
+    const start = filterStart(filter.date);
 
     // Stick a 'count' property onto each grid square, based on the number of
     // footprints that intersect with the square.
@@ -413,7 +408,6 @@ export default createReactClass({
       // Filter with whatever filters are set.
       foots = foots
         .filter(function(foot) {
-          var filter = _this.props.filterParams;
           var prop = foot.feature.properties;
 
           // Data type.
@@ -446,20 +440,8 @@ export default createReactClass({
             // the filters below.
           }
 
-          // Date.
-          if (filter.date !== "all") {
-            var d = new Date();
-            if (filter.date === "week") {
-              d.setDate(d.getDate() - 7);
-            } else if (filter.date === "month") {
-              d.setMonth(d.getMonth() - 1);
-            } else if (filter.date === "year") {
-              d.setFullYear(d.getFullYear() - 1);
-            }
-
-            if (new Date(prop.acquisition_end).getTime() < d.getTime()) {
-              return false;
-            }
+          if (start && new Date(prop.acquisition_end) < start) {
+            return false;
           }
 
           return true;

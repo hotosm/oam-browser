@@ -5,6 +5,7 @@ import extent from "turf-extent";
 import rbush from "rbush";
 
 import actions from "actions/actions";
+import filterStart from "utils/filter-start";
 import searchQueryStore from "stores/search_query_store";
 import api from "utils/api";
 import config from "../config";
@@ -122,25 +123,16 @@ export default Reflux.createStore({
       high: { gsd_to: 1 } // 1
     }[parameters.resolution];
 
-    var d = new Date();
-    if (parameters.date === "week") {
-      d.setDate(d.getDate() - 7);
-    } else if (parameters.date === "month") {
-      d.setMonth(d.getMonth() - 1);
-    } else if (parameters.date === "year") {
-      d.setFullYear(d.getFullYear() - 1);
-    }
-
-    var dateFilter =
-      parameters.date === "all"
-        ? {}
-        : {
-            acquisition_from: [
-              d.getFullYear(),
-              d.getMonth() + 1,
-              d.getDate()
-            ].join("-")
-          };
+    const start = filterStart(parameters.date);
+    const dateFilter = start
+      ? {
+          acquisition_from: [
+            start.getFullYear(),
+            start.getMonth() + 1,
+            start.getDate()
+          ].join("-")
+        }
+      : {};
 
     var typeFilter = parameters.dataType === "all" ? {} : { has_tiled: true };
 
